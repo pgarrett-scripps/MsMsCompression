@@ -1,14 +1,11 @@
 # MS/MS Data Compression Package
 
+[![PyPI](https://img.shields.io/pypi/v/msms-compression)](https://pypi.org/project/msms-compression/)
+
 ## Description
 
 This Python package is designed for efficient compression of Mass Spectrometry (MS/MS) data. It is based on the MassComp
 algorithm, which is described in the following paper: https://doi.org/10.1186/s12859-019-2962-7
-
-
-## Version
-
-0.2.0
 
 ## Features
 
@@ -25,35 +22,43 @@ pip install msms-compression
 
 ## Usage
 
-The package includes the following main compressor classes:
+The package provides ready-made compressors (instances, not classes):
 
-- `SpectrumCompressorUrl`: Utilizes URL-safe Base64 encoding.
-- `SpectrumCompressor`: Uses Base85 encoding.
+- `SpectrumCompressorUrl`: delta/hex encoding, Brotli, then URL-safe Base64.
+- `SpectrumCompressorB85`: delta/hex encoding, Brotli, then Base85.
+- `SpectrumCompressorF32LzstringUri`: delta/hex encoding, then lz-string URI encoding (no Brotli).
+
+To build another combination, create a `BaseCompressor(spectrum_compressor, data_compressor, encoder)`.
 
 * Note: The m/z values must be sorted in ascending order before compression, and contain only positive values.
 
 ### Example:
 
 ```python
-from msms_compression import SpectrumCompressorF32
+from msms_compression import SpectrumCompressorUrl
 
 # Sample data
 mz_values, intensity_values = [100.0, 101.0, 102.0], [10.0, 20.0, 30.0]
 
-# Initialize the compressor
-compressor = SpectrumCompressorF32()
-
 # Compress data
-compressed_data = compressor.compress(mz_values, intensity_values)
+compressed_data = SpectrumCompressorUrl.compress(mz_values, intensity_values)
 print("Compressed Data:", compressed_data)
 
 # Decompress data
-decompressed_mz, decompressed_intensity = compressor.decompress(compressed_data)
+decompressed_mz, decompressed_intensity = SpectrumCompressorUrl.decompress(compressed_data)
 assert decompressed_mz == mz_values
 assert decompressed_intensity == intensity_values
 ```
 
+### JavaScript
+
+`compress.js` is a JavaScript port of the encoder for the `SpectrumCompressorF32LzstringUri` format. It lets a web page
+build a compressed spectrum string in the browser (it needs [lz-string](https://github.com/pieroxy/lz-string)); decode it
+in Python with `SpectrumCompressorF32LzstringUri.decompress`.
+
 # Compression Strategy Comparison
+
+These benchmarks were measured with version 0.2.0, whose strategy names differ from the 0.3.0 API above.
 
 |strategy|Compression Ratio            |Compression Ratio Rank|URL Compression Ratio|URL Compression Ratio Rank|Compression Time  |Compression Time Rank|Decompression Time  |Decompression Time Rank|
 |--------|-----------------------------|----------------------|---------------------|--------------------------|------------------|---------------------|--------------------|-----------------------|
